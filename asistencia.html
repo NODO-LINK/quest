@@ -2206,7 +2206,7 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
       <div class="t"><b>${esc(s.modulo)}</b><span>${esc(fmtFecha(s.fecha))} · ${esc(s.coordinacion || '')}${s.lugar ? ' · ' + esc(s.lugar) : ''}</span></div>
       <span class="badge ${s.abierta ? 'b-open' : 'b-closed'}">${s.abierta ? 'Abierta' : 'Cerrada'}</span>
       <b class="num" style="min-width:90px">${(bySes[id] || []).length} asistentes</b>
-      <div class="row"><button class="btn sm blue" data-proj="${id}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="11" rx="2"/><circle cx="8" cy="12.5" r="3"/><path d="M15 11h4"/><path d="M15 14h2"/><path d="M6 18v2"/><path d="M18 18v2"/></svg> Proyectar QR</button><button class="btn sm" data-toggle="${id}">${s.abierta ? 'Cerrar' : 'Abrir'}</button><button class="btn sm" data-copy="${id}">Copiar enlace</button><button class="btn sm" data-lista="${id}" title="Corregir los datos de los asistentes o quitar a alguien de la lista">Editar lista</button><button class="btn sm" data-delses="${id}" title="Borrar esta sesión y sus asistencias">Eliminar</button><button class="btn sm" data-edit="${id}" title="Cambiar fecha, formación, coordinación o lugar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button><button class="btn sm${s.abierta ? '' : ' blue'}" data-print="${id}" title="Listado de asistentes para imprimir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> Imprimir listado</button><button class="btn sm${s.abierta ? '' : ' blue'}" data-pdf="${id}" title="Descargar el listado en PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg> Descargar PDF</button></div></div>`).join('') || '<p class="muted">Aún no hay sesiones. Crea la primera.</p>';
+      <div class="row"><button class="btn sm blue" data-proj="${id}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="11" rx="2"/><circle cx="8" cy="12.5" r="3"/><path d="M15 11h4"/><path d="M15 14h2"/><path d="M6 18v2"/><path d="M18 18v2"/></svg> Proyectar QR</button><button class="btn sm" data-toggle="${id}">${s.abierta ? 'Cerrar' : 'Abrir'}</button><button class="btn sm" data-copy="${id}">Copiar enlace</button><button class="btn sm" data-agregar="${id}" title="Agregar a alguien que olvidó registrarse">+ Agregar asistente</button><button class="btn sm" data-lista="${id}" title="Corregir los datos de los asistentes o quitar a alguien de la lista">Editar lista</button><button class="btn sm" data-delses="${id}" title="Borrar esta sesión y sus asistencias">Eliminar</button><button class="btn sm" data-edit="${id}" title="Cambiar fecha, formación, coordinación o lugar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Editar</button><button class="btn sm${s.abierta ? '' : ' blue'}" data-print="${id}" title="Listado de asistentes para imprimir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg> Imprimir listado</button><button class="btn sm${s.abierta ? '' : ' blue'}" data-pdf="${id}" title="Descargar el listado en PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M12 12v6"/><path d="m9 15 3 3 3-3"/></svg> Descargar PDF</button></div></div>`).join('') || '<p class="muted">Aún no hay sesiones. Crea la primera.</p>';
   }
   function viewSesiones() {
     const coordOpts = S.cfg.coordinaciones.map(c => `<option>${esc(c)}</option>`).join('');
@@ -2545,6 +2545,7 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
     document.querySelectorAll('[data-per]').forEach(r => r.onclick = () => { S.det = r.dataset.per; $('#det').innerHTML = detalle(S.det); bind(); $('#det').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     document.querySelectorAll('[data-delm]').forEach(b => b.onclick = async () => { if (!confirm('¿Quitar esta asistencia?')) return; try { await DB.deleteMarca(b.dataset.delm); toast('Asistencia quitada'); } catch (e) { toast('No se pudo quitar'); } });
     document.querySelectorAll('[data-lista]').forEach(b => b.onclick = () => editLista(b.dataset.lista));
+    document.querySelectorAll('[data-agregar]').forEach(b => b.onclick = () => editLista(b.dataset.agregar, true));
     document.querySelectorAll('[data-delses]').forEach(b => b.onclick = async () => {
       const id = b.dataset.delses, s = S.ses[id] || {}, n = Object.values(S.mar).filter(m => m.sesion === id).length;
       if (!confirm(`¿Eliminar la sesión del ${s.fecha || ''} (${s.modulo || ''})?\nSe borrarán también sus ${n} asistencias. No se puede deshacer.`)) return;
@@ -2574,14 +2575,27 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
     });
   }
   // editar la lista de una sesión: corregir datos de quien se equivocó o quitarlo de la lista
-  function editLista(sid) {
+  // las reglas solo dejan marcar en sesiones abiertas: si está cerrada se abre un momento y se vuelve a cerrar
+  async function conSesionAbierta(sid, fn) {
+    const cerrada = !(S.ses[sid] && S.ses[sid].abierta);
+    if (cerrada) await DB.saveSesion(sid, { abierta: true });
+    try { return await fn(); }
+    finally {
+      if (cerrada) for (let i = 0; i < 4; i++) {
+        try { await DB.saveSesion(sid, { abierta: false }); break; }
+        catch (e) { if (i === 3) toast('La sesión quedó abierta: ciérrala con el botón «Cerrar»'); else await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+      }
+    }
+  }
+  function editLista(sid, agregar) {
     const s = S.ses[sid]; if (!s) return;
     const ov = document.createElement('div'); let q = '', open = null;
     ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(3,10,25,.78);display:flex;align-items:center;justify-content:center;padding:12px';
     ov.innerHTML = `<div class="glass pad" role="dialog" aria-label="Editar lista" style="width:min(820px,100%);background:#0F2C55;max-height:94vh;display:flex;flex-direction:column;gap:10px">
       <div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Editar lista · <span id="elN"></span></h2><button class="btn sm" type="button" id="elX">Cerrar</button></div>
       <p class="muted" style="margin:0;font-size:14px">${esc(s.fecha ? fmtFecha(s.fecha) : '')} · ${esc(s.modulo || '')}</p>
-      <input id="elQ" placeholder="Buscar por nombre, cédula o dirección">
+      <div class="row" style="gap:10px"><input id="elQ" placeholder="Buscar por nombre, cédula o dirección" style="flex:1;margin:0"><button class="btn sm blue" type="button" id="elA" title="Agregar a alguien que olvidó registrarse">+ Agregar asistente</button></div>
+      <div id="elAdd"></div>
       <div id="elL" class="list" style="overflow:auto;min-height:120px"></div></div>`;
     document.body.appendChild(ov);
     const el = sel => ov.querySelector(sel), close = () => ov.remove();
@@ -2606,6 +2620,78 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
       el('#elL').innerHTML = rows.map(r => `<div class="item" style="flex-wrap:wrap"><div class="t"><b>${esc(r.p.nombre || 'Sin datos')}</b><span>C.I. ${esc(r.p.cedula || '—')} · ${r.p.dir ? esc(r.p.dir) : '<em style="color:#FFC94D;font-style:normal;font-weight:700">Sin dirección</em>'} · ${hora(tsMs(r.m.t))}</span></div>
         <div class="row">${S.per[r.h] ? `<button class="btn sm blue" type="button" data-ele="${r.h}">Corregir</button>` : ''}<button class="btn sm" type="button" data-elq="${r.mid}">Quitar</button></div>${open === r.h ? form(r.h, r.p) : ''}</div>`).join('') || '<p class="muted">Nadie en la lista.</p>';
     };
+    // agregar a quien olvidó registrarse: por cédula; si es nuevo, se registran sus datos
+    const coordOpts = () => S.cfg.coordinaciones.map(c => `<option>${esc(c)}</option>`).join('');
+    const addBox = (html) => { el('#elAdd').innerHTML = html ? `<div class="glass pad" style="padding:14px;background:rgba(255,255,255,.06)">${html}</div>` : ''; };
+    const addCed = () => {
+      addBox(`<form id="elAf"><b>Agregar asistente</b><p class="muted" style="margin:4px 0 0;font-size:14px">Para quien estuvo en la sesión y no marcó su asistencia.</p>
+        <label>Cédula</label><div class="row" style="gap:10px"><input name="ced" inputmode="numeric" maxlength="10" autocomplete="off" style="flex:1;margin:0"><button class="btn primary" type="submit" style="margin:0">Buscar</button><button class="btn" type="button" data-elac="1" style="margin:0">Cancelar</button></div>
+        <div class="msg" data-elam></div></form>`);
+      el('#elAf [name=ced]').focus();
+    };
+    const marcarYa = async (h, nombre) => {
+      await conSesionAbierta(sid, () => DB.marcar(h, sid));
+      S.mar[sid + '_' + h] = { sesion: sid, persona: h, t: Date.now() };
+      toast(`${nombre || 'Asistente'} agregado a la lista`); addBox(''); draw();
+    };
+    el('#elA').onclick = addCed;
+    el('#elAdd').addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.elac) addBox('');
+      else if (b.dataset.elok) {
+        b.disabled = true; const h = b.dataset.elok, m = el('#elAdd [data-elam]');
+        try { await marcarYa(h, (S.per[h] || {}).nombre || b.dataset.n); }
+        catch (err) { b.disabled = false; m.textContent = 'No se pudo agregar. Revisa el internet e intenta de nuevo.'; }
+      }
+    });
+    el('#elAdd').addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target, m = f.querySelector('[data-elam]'), btn = f.querySelector('button[type=submit]');
+      if (f.id === 'elAf') {
+        const ced = f.elements.ced.value.replace(/\D/g, '');
+        if (ced.length < 5 || ced.length > 10) { m.textContent = 'Escribe la cédula completa (solo números).'; return; }
+        btn.disabled = true; m.textContent = 'Buscando…';
+        try {
+          const h = await hashCed(ced);
+          if (S.mar[sid + '_' + h]) { const p = S.per[h] || {}; m.textContent = `${p.nombre || 'Esa persona'} ya está en la lista de esta sesión.`; btn.disabled = false; return; }
+          let p = S.per[h] || null; if (!p) { try { p = await DB.getPersona(h); } catch (er) {} }
+          let info = p ? { n: firstName(p.nombre) } : null; if (!info) { try { info = await DB.idInfo(h); } catch (er) {} }
+          if (info) {
+            addBox(`<b>Ya está registrado</b><div class="item" style="margin-top:8px"><div class="t"><b>${esc(p && p.nombre || info.n || '')}</b><span>C.I. ${esc(ced)}${p && p.coord ? ' · ' + esc(p.coord) : ''}${p && p.dir ? ' · ' + esc(p.dir) : ''}</span></div></div>
+              <div class="row" style="gap:10px;margin-top:10px"><button class="btn primary" type="button" data-elok="${h}" data-n="${esc(info.n || '')}" style="flex:1;margin:0">✓ Agregar a esta sesión</button><button class="btn" type="button" data-elac="1" style="flex:1;margin:0">Cancelar</button></div><div class="msg" data-elam></div>`);
+          } else {
+            addBox(`<form id="elAr" data-h="${h}" data-ced="${ced}"><b>Primera vez · C.I. ${esc(ced)}</b><p class="muted" style="margin:4px 0 0;font-size:14px">No está registrado. Escribe sus datos y queda agregado a esta sesión.</p>
+              <label>Nombre y apellido</label><input name="n" maxlength="60">
+              <div class="row" style="gap:10px"><div style="flex:1"><label>Edad</label><input name="e" inputmode="numeric" maxlength="3"></div>
+              <div style="flex:1"><label>Sexo</label><select name="s"><option value="">—</option>${SEXOS.map(x => `<option>${x}</option>`).join('')}</select></div></div>
+              <label>Coordinación</label><select name="c"><option value="" disabled selected>Elige la coordinación</option>${coordOpts()}</select>
+              <label>Dirección</label><input name="d" list="elDirsA" maxlength="100" placeholder="Dirección a la que pertenece"><datalist id="elDirsA">${dirs().map(d => `<option value="${esc(d)}">`).join('')}</datalist>
+              <div class="row" style="gap:10px;margin-top:12px"><button class="btn primary" type="submit" style="flex:1;margin:0">Registrar y agregar</button><button class="btn" type="button" data-elac="1" style="flex:1;margin:0">Cancelar</button></div>
+              <div class="msg" data-elam></div></form>`);
+            el('#elAr [name=n]').focus();
+          }
+        } catch (err) { m.textContent = 'No se pudo consultar. Revisa el internet e intenta de nuevo.'; btn.disabled = false; }
+        return;
+      }
+      if (f.id === 'elAr') {
+        const v = n => f.elements[n].value.replace(/\s+/g, ' ').trim();
+        const nombre = v('n'), edad = +v('e').replace(/\D/g, ''), sexo = f.elements.s.value, coord = f.elements.c.value, dir = v('d').slice(0, 100);
+        if (nombre.split(' ').length < 2) { m.textContent = 'Escribe nombre y apellido.'; return; }
+        if (!(edad >= 15 && edad <= 110)) { m.textContent = 'Escribe una edad válida.'; return; }
+        if (!sexo) { m.textContent = 'Indica el sexo.'; return; }
+        if (!coord) { m.textContent = 'Elige la coordinación.'; return; }
+        if (dir.length < 3) { m.textContent = 'Escribe la dirección a la que pertenece.'; return; }
+        const h = f.dataset.h, ced = f.dataset.ced;
+        btn.disabled = true; m.textContent = 'Guardando…';
+        try { await conSesionAbierta(sid, () => DB.registrarYMarcar(h, { nombre, cedula: ced, coord, edad, gen: genOf(edad) }, sid)); }
+        catch (err) { btn.disabled = false; m.textContent = String(err && err.code).includes('permission') ? 'Esa cédula ya está registrada. Cancela y búscala de nuevo.' : 'No se pudo guardar. Revisa el internet e intenta de nuevo.'; return; }
+        S.per[h] = { nombre, cedula: ced, coord, edad, gen: genOf(edad), dir, sexo };
+        S.mar[sid + '_' + h] = { sesion: sid, persona: h, t: Date.now() };
+        const okExtra = await saveExtra(h, { dir, sexo });
+        toast(okExtra ? `${firstName(nombre)} registrado y agregado a la lista` : 'Agregado, pero no se guardó la dirección: corrígela con «Corregir»');
+        addBox(''); draw();
+      }
+    });
     el('#elX').onclick = close;
     el('#elQ').oninput = e => { q = e.target.value; open = null; draw(); };
     el('#elL').addEventListener('click', async e => {
@@ -2630,6 +2716,7 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
       catch (err) { msg.textContent = 'No se pudo guardar. Revisa el internet e intenta de nuevo.'; }
     });
     draw();
+    if (agregar) addCed();
   }
   // grouped, searchable module list in the Alcaldía style; free text still allowed
   function modulePicker(inp) {
