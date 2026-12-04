@@ -2361,7 +2361,7 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
     y += 20; font('normal', 9, INK); doc.text(`Fecha de corte: ${new Date().toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })}   -   Total de formados: ${t.f}   -   Culminaron: ${t.ok}`, M, y); y += 5;
     const X = [M + 2, ...[7, 6, 5, 4, 3, 2, 1, 0].map(i => W - M - 2 - i * 20)];   // 5 generaciones + total, plantilla, cobertura
     const linea = (nom, r, estilo) => {
-      font(estilo === 'dir' ? 'normal' : 'bold', 8.5, estilo === 'cab' ? [255, 255, 255] : INK);
+      font(estilo === 'dir' ? 'normal' : 'bold', estilo === 'cab' ? 7.5 : 8.5, estilo === 'cab' ? [255, 255, 255] : INK);
       const l = doc.splitTextToSize(nom, X[1] - X[0] - 22), h = Math.max(6, 2.4 + l.length * 3.8);
       if (y + h > H - 14) { doc.addPage(); y = M; if (estilo !== 'cab') cabecera(); font(estilo === 'dir' ? 'normal' : 'bold', 8.5, INK); }
       if (estilo === 'cab') { doc.setFillColor(...NAVY); doc.rect(M, y, IW, h, 'F'); } else if (estilo === 'gr') { doc.setFillColor(231, 238, 248); doc.rect(M, y, IW, h, 'F'); }
