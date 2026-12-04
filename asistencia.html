@@ -2316,26 +2316,27 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
   // todas las direcciones de la plantilla (aunque estén en cero) más las que la gente escribió fuera de ella
   function dirTotales() {
     const { byPer } = stats(), C = S.cfg.culminar || 5, filas = new Map();
-    const fila = (c, d, tot) => { const k = c + '|' + normName(d); if (!filas.has(k)) filas.set(k, { c, d, tot, f: 0, ok: 0 }); return filas.get(k); };
+    const fila = (c, d, tot) => { const k = c + '|' + normName(d); if (!filas.has(k)) filas.set(k, { c, d, tot, f: 0, ok: 0, g: GENS.map(() => 0) }); return filas.get(k); };
     Object.entries(PLANTILLA).forEach(([c, ds]) => Object.entries(ds).forEach(([d, a]) => fila(c, d, a[5])));
     let sin = 0;
     Object.entries(S.per).forEach(([h, p]) => {
       const n = (byPer[h] || []).length; if (!n) { sin++; return; }
-      const r = fila(p.coord || 'Sin coordinación', (p.dir || '').trim() || 'Sin dirección', 0); r.f++; if (n >= C) r.ok++;
+      const r = fila(p.coord || 'Sin coordinación', (p.dir || '').trim() || 'Sin dirección', 0); r.f++; if (n >= C) r.ok++; if (r.g[p.gen] !== undefined) r.g[p.gen]++;
     });
     const orden = [...new Set([...Object.keys(PLANTILLA), ...[...filas.values()].map(r => r.c)])];
-    const suma = L => L.reduce((x, r) => ({ tot: x.tot + r.tot, f: x.f + r.f, ok: x.ok + r.ok }), { tot: 0, f: 0, ok: 0 });
+    const suma = L => L.reduce((x, r) => ({ tot: x.tot + r.tot, f: x.f + r.f, ok: x.ok + r.ok, g: x.g.map((v, i) => v + r.g[i]) }), { tot: 0, f: 0, ok: 0, g: GENS.map(() => 0) });
     const grupos = orden.map(c => { const L = [...filas.values()].filter(r => r.c === c).sort((a, b) => b.f - a.f || a.d.localeCompare(b.d, 'es')); return Object.assign({ c, filas: L }, suma(L)); }).filter(g => g.filas.length);
     const todas = grupos.flatMap(g => g.filas);
     return Object.assign({ C, grupos, sin, ndir: todas.filter(r => r.f && r.d !== 'Sin dirección').length }, suma(todas));
   }
   function totDirHTML() {
     const t = dirTotales(), pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
-    const celdas = r => `<td class="n">${r.tot || '—'}</td><td class="n"><b>${r.f}</b></td><td class="n">${r.ok}</td><td class="n">${pc(r.f, r.tot)}</td>`;
+    const celdas = r => `${r.g.map(v => `<td class="n">${v || '·'}</td>`).join('')}<td class="n"><b>${r.f}</b></td><td class="n">${r.tot || '—'}</td><td class="n">${r.ok}</td><td class="n">${pc(r.f, r.tot)}</td>`;
     return `<div class="kpis"><div class="glass kpi"><small>Total de formados</small><b>${t.f}</b><span>con al menos una asistencia</span></div>
         <div class="glass kpi"><small>Direcciones con formados</small><b>${t.ndir}</b></div>
         <div class="glass kpi"><small>Culminaron</small><b>${t.ok}</b><span>${t.C} o más asistencias</span></div></div>
-      <div class="tablewrap" style="margin-top:12px"><table class="cov"><thead><tr><th>Dirección</th><th class="n">Plantilla</th><th class="n">Formados</th><th class="n">Culminaron</th><th class="n">Cobertura</th></tr></thead>
+      <div class="covgen">${GENS.map((g, i) => `<div style="border-color:${g.c}"><small>Generación ${esc(g.n)}</small><b>${t.g[i]}</b><small>${esc(g.r)}</small></div>`).join('')}</div>
+      <div class="tablewrap" style="margin-top:12px"><table class="cov"><thead><tr><th>Dirección</th>${GENS.map(g => `<th class="n"><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</th>`).join('')}<th class="n">Total</th><th class="n">Plantilla</th><th class="n">Culminaron</th><th class="n">Cobertura</th></tr></thead>
       <tbody>${t.grupos.map(g => `<tr class="co" style="cursor:default"><td>${esc(g.c)}</td>${celdas(g)}</tr>` + g.filas.map(r => `<tr class="di"><td>${esc(r.d)}</td>${celdas(r)}</tr>`).join('')).join('')}
       <tr class="co" style="cursor:default"><td>TOTAL GENERAL</td>${celdas(t)}</tr></tbody></table></div>
       ${t.sin ? `<p class="muted" style="font-size:13px">No se cuentan ${t.sin} registrados que todavía no tienen asistencias.</p>` : ''}`;
@@ -2343,35 +2344,37 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
   const totDirName = () => 'Formados por direccion ' + new Date().toLocaleDateString('en-CA');
   function totDirCSV() {
     const t = dirTotales(), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const csv = '\ufeff' + [['Coordinación', 'Dirección', 'Plantilla', 'Formados', 'Culminaron'],
-      ...t.grupos.flatMap(g => g.filas.map(r => [g.c, r.d, r.tot || '', r.f, r.ok])), ['TOTAL GENERAL', '', t.tot, t.f, t.ok]].map(r => r.map(q).join(';')).join('\r\n');
+    const csv = '\ufeff' + [['Coordinación', 'Dirección', ...GENS.map(g => g.n), 'Total formados', 'Plantilla', 'Culminaron'],
+      ...t.grupos.flatMap(g => g.filas.map(r => [g.c, r.d, ...r.g, r.f, r.tot || '', r.ok])), ['TOTAL GENERAL', '', ...t.g, t.f, t.tot, t.ok]].map(r => r.map(q).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = totDirName() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   }
   async function totDirPDF() {
     toast('Generando PDF…');
     const [{ jsPDF }, logo] = await Promise.all([loadJsPDF(), logoPNG()]);
     const t = dirTotales(), pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
-    const doc = new jsPDF({ unit: 'mm', format: 'letter' }), W = 215.9, H = 279.4, M = 12, IW = W - 2 * M, NAVY = [10, 35, 70], INK = [11, 20, 38], MUT = [90, 100, 120];
+    const doc = new jsPDF({ unit: 'mm', format: 'letter', orientation: 'landscape' }), W = 279.4, H = 215.9, M = 12, IW = W - 2 * M, NAVY = [10, 35, 70], INK = [11, 20, 38], MUT = [90, 100, 120];
     const font = (st, sz, c) => { doc.setFont('helvetica', st); doc.setFontSize(sz); doc.setTextColor(...(c || INK)); };
     let y = M; [[30, 158, 79], [242, 193, 46], [47, 128, 237], [214, 40, 57]].forEach((c, i) => { doc.setFillColor(...c); doc.rect(M + i * IW / 4, y, IW / 4, 1.6, 'F'); });
     y += 5; if (logo) doc.addImage(logo, 'PNG', M, y, 32, 32 * 228 / 488);
     font('normal', 7.5, MUT); doc.text('ALCALDÍA BOLIVARIANA DE MARA - PLAN DE FORMACIÓN', M + 37, y + 5);
-    font('bold', 14, INK); doc.text('FORMADOS POR DIRECCIÓN', M + 37, y + 12);
+    font('bold', 14, INK); doc.text('FORMADOS POR DIRECCIÓN Y GENERACIÓN', M + 37, y + 12);
     y += 20; font('normal', 9, INK); doc.text(`Fecha de corte: ${new Date().toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })}   -   Total de formados: ${t.f}   -   Culminaron: ${t.ok}`, M, y); y += 5;
-    const X = [M + 2, W - M - 74, W - M - 50, W - M - 24, W - M - 2];
+    const X = [M + 2, ...[7, 6, 5, 4, 3, 2, 1, 0].map(i => W - M - 2 - i * 20)];   // 5 generaciones + total, plantilla, cobertura
     const linea = (nom, r, estilo) => {
       font(estilo === 'dir' ? 'normal' : 'bold', 8.5, estilo === 'cab' ? [255, 255, 255] : INK);
-      const l = doc.splitTextToSize(nom, X[1] - X[0] - 18), h = Math.max(6, 2.4 + l.length * 3.8);
+      const l = doc.splitTextToSize(nom, X[1] - X[0] - 22), h = Math.max(6, 2.4 + l.length * 3.8);
       if (y + h > H - 14) { doc.addPage(); y = M; if (estilo !== 'cab') cabecera(); font(estilo === 'dir' ? 'normal' : 'bold', 8.5, INK); }
       if (estilo === 'cab') { doc.setFillColor(...NAVY); doc.rect(M, y, IW, h, 'F'); } else if (estilo === 'gr') { doc.setFillColor(231, 238, 248); doc.rect(M, y, IW, h, 'F'); }
       doc.text(l, X[0] + (estilo === 'dir' ? 4 : 0), y + 4.2); r.forEach((v, i) => doc.text(String(v), X[i + 1], y + 4.2, { align: 'right' }));
       y += h; doc.setDrawColor(213, 218, 227); doc.setLineWidth(.2); doc.line(M, y, W - M, y);
     };
-    const cabecera = () => linea('DIRECCIÓN', ['PLANTILLA', 'FORMADOS', 'CULMIN.', 'COBERT.'], 'cab');
-    const nums = r => [r.tot || '—', r.f, r.ok, pc(r.f, r.tot)];
+    const cabecera = () => linea('DIRECCIÓN', [...GENS.map(g => g.n.toUpperCase()), 'TOTAL', 'PLANTILLA', 'COBERT.'], 'cab');
+    const nums = r => [...r.g, r.f, r.tot || '—', pc(r.f, r.tot)];
     cabecera();
     t.grupos.forEach(g => { if (y > H - 30) { doc.addPage(); y = M; cabecera(); } linea(g.c, nums(g), 'gr'); g.filas.forEach(r => linea(r.d, nums(r), 'dir')); });
     linea('TOTAL GENERAL', nums(t), 'gr');
+    if (y + 16 > H - 14) { doc.addPage(); y = M; }
+    y += 7; font('bold', 9, NAVY); doc.text('TOTAL POR GENERACIÓN:  ' + GENS.map((g, i) => `${g.n} ${t.g[i]}`).join('   -   '), M, y);
     const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); font('normal', 7, [138, 147, 166]); doc.text(`Página ${i} de ${n}`, W - M, H - 6, { align: 'right' }); }
     const a = document.createElement('a'); a.href = URL.createObjectURL(doc.output('blob')); a.download = totDirName() + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
     toast('PDF descargado');
@@ -2483,8 +2486,8 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
   }
   function viewReportes() {
     const coords = Object.keys(PLANTILLA);
-    return `<section class="glass pad" style="margin-top:14px"><h2>Total de formados por dirección</h2>
-      <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><button class="btn primary" id="tdPdf" style="width:auto;margin:0">Descargar PDF</button><button class="btn" id="tdXl" style="width:auto">Descargar Excel</button></div>
+    return `<section class="glass pad" style="margin-top:14px"><h2>Formados por dirección y generación</h2>
+      <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><button class="btn primary" id="tdPdf" style="width:auto;margin:0">⬇ Descargar documento PDF</button><button class="btn" id="tdXl" style="width:auto">⬇ Descargar Excel</button></div>
       <div id="tdBox">${totDirHTML()}</div></section>
     <section class="glass pad" style="margin-top:14px"><h2>Reporte para directores</h2>
       <p class="muted" style="font-size:14px;margin-top:-4px">Quién se ha formado, cuántas asistencias lleva cada uno y el avance contra la plantilla. Sale en PDF listo para enviar, o en Excel.</p>
