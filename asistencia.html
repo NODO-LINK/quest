@@ -2331,12 +2331,11 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
   }
   function totDirHTML() {
     const t = dirTotales(), pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
-    const celdas = r => `${r.g.map(v => `<td class="n">${v || '·'}</td>`).join('')}<td class="n"><b>${r.f}</b></td><td class="n">${r.ok}</td>`;
+    const celdas = r => `${r.g.map(v => `<td class="n">${v || '·'}</td>`).join('')}<td class="n"><b>${r.f}</b></td>`;
     return `<div class="kpis"><div class="glass kpi"><small>Total de formados</small><b>${t.f}</b><span>con al menos una asistencia</span></div>
-        <div class="glass kpi"><small>Direcciones con formados</small><b>${t.ndir}</b></div>
-        <div class="glass kpi"><small>Culminaron</small><b>${t.ok}</b><span>${t.C} o más asistencias</span></div></div>
+        <div class="glass kpi"><small>Direcciones con formados</small><b>${t.ndir}</b></div></div>
       <div class="covgen">${GENS.map((g, i) => `<div style="border-color:${g.c}"><small>Generación ${esc(g.n)}</small><b>${t.g[i]}</b><small>${esc(g.r)}</small></div>`).join('')}</div>
-      <div class="tablewrap" style="margin-top:12px"><table class="cov"><thead><tr><th>Dirección</th>${GENS.map(g => `<th class="n"><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</th>`).join('')}<th class="n">Total</th><th class="n">Culminaron</th></tr></thead>
+      <div class="tablewrap" style="margin-top:12px"><table class="cov"><thead><tr><th>Dirección</th>${GENS.map(g => `<th class="n"><span class="dot" style="background:${g.c}"></span>${esc(g.n)}</th>`).join('')}<th class="n">Total</th></tr></thead>
       <tbody>${t.grupos.map(g => `<tr class="co" style="cursor:default"><td>${esc(g.c)}</td>${celdas(g)}</tr>` + g.filas.map(r => `<tr class="di"><td>${esc(r.d)}</td>${celdas(r)}</tr>`).join('')).join('')}
       <tr class="co" style="cursor:default"><td>TOTAL GENERAL</td>${celdas(t)}</tr></tbody></table></div>
       ${t.sin ? `<p class="muted" style="font-size:13px">No se cuentan ${t.sin} registrados que todavía no tienen asistencias.</p>` : ''}`;
@@ -2344,8 +2343,8 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
   const totDirName = () => 'Formados por direccion ' + new Date().toLocaleDateString('en-CA');
   function totDirCSV() {
     const t = dirTotales(), q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const csv = '\ufeff' + [['Coordinación', 'Dirección', ...GENS.map(g => g.n), 'Total formados', 'Culminaron'],
-      ...t.grupos.flatMap(g => g.filas.map(r => [g.c, r.d, ...r.g, r.f, r.ok])), ['TOTAL GENERAL', '', ...t.g, t.f, t.ok]].map(r => r.map(q).join(';')).join('\r\n');
+    const csv = '\ufeff' + [['Coordinación', 'Dirección', ...GENS.map(g => g.n), 'Total formados'],
+      ...t.grupos.flatMap(g => g.filas.map(r => [g.c, r.d, ...r.g, r.f])), ['TOTAL GENERAL', '', ...t.g, t.f]].map(r => r.map(q).join(';')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = totDirName() + '.csv'; document.body.appendChild(a); a.click(); a.remove();
   }
   async function totDirPDF() {
@@ -2358,8 +2357,8 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
     y += 5; if (logo) doc.addImage(logo, 'PNG', M, y, 32, 32 * 228 / 488);
     font('normal', 7.5, MUT); doc.text('ALCALDÍA BOLIVARIANA DE MARA - PLAN DE FORMACIÓN', M + 37, y + 5);
     font('bold', 14, INK); doc.text('FORMADOS POR DIRECCIÓN Y GENERACIÓN', M + 37, y + 12);
-    y += 20; font('normal', 9, INK); doc.text(`Fecha de corte: ${new Date().toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })}   -   Total de formados: ${t.f}   -   Culminaron: ${t.ok}`, M, y); y += 5;
-    const X = [M + 2, ...[6, 5, 4, 3, 2, 1, 0].map(i => W - M - 2 - i * 22)];   // 5 generaciones, total, culminaron
+    y += 20; font('normal', 9, INK); doc.text(`Fecha de corte: ${new Date().toLocaleDateString('es-VE', { day: 'numeric', month: 'long', year: 'numeric' })}   -   Total de formados: ${t.f}`, M, y); y += 5;
+    const X = [M + 2, ...[5, 4, 3, 2, 1, 0].map(i => W - M - 2 - i * 23)];   // 5 generaciones y total
     const linea = (nom, r, estilo) => {
       font(estilo === 'dir' ? 'normal' : 'bold', estilo === 'cab' ? 7.5 : 8.5, estilo === 'cab' ? [255, 255, 255] : INK);
       const l = doc.splitTextToSize(nom, X[1] - X[0] - 22), h = Math.max(6, 2.4 + l.length * 3.8);
@@ -2368,8 +2367,8 @@ window.QRCodeLib={QRCode:R('index'),QRErrorCorrectLevel:R('QRErrorCorrectLevel')
       doc.text(l, X[0] + (estilo === 'dir' ? 4 : 0), y + 4.2); r.forEach((v, i) => doc.text(String(v), X[i + 1], y + 4.2, { align: 'right' }));
       y += h; doc.setDrawColor(213, 218, 227); doc.setLineWidth(.2); doc.line(M, y, W - M, y);
     };
-    const cabecera = () => linea('DIRECCIÓN', [...GENS.map(g => g.n.toUpperCase()), 'TOTAL', 'CULMIN.'], 'cab');
-    const nums = r => [...r.g, r.f, r.ok];
+    const cabecera = () => linea('DIRECCIÓN', [...GENS.map(g => g.n.toUpperCase()), 'TOTAL'], 'cab');
+    const nums = r => [...r.g, r.f];
     cabecera();
     t.grupos.forEach(g => { if (y > H - 30) { doc.addPage(); y = M; cabecera(); } linea(g.c, nums(g), 'gr'); g.filas.forEach(r => linea(r.d, nums(r), 'dir')); });
     linea('TOTAL GENERAL', nums(t), 'gr');
